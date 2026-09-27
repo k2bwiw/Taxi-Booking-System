@@ -1,6 +1,7 @@
+from database.passwords import check_password
 from database.db_driver import create_driver, get_driver_by_email, get_connection
 from database.db_bookings import get_booking_by_driver, update_booking_status
-from modules.booking import cancel_booking
+from modules.booking import cancel_booking, complete_booking
 from database.db_cars import create_car, get_car_by_driver, update_car
 
 # Sign Up portal for drivers
@@ -8,8 +9,15 @@ def driver_signup():
     print("\n----- Driver Sign Up Here -----")
     name = input("Name: ")
     email = input("Email: ")
-    gender = input("Gender (male/ female): ")
-    status = input("Your status (available/busy/inactive): ")
+    gender = input("Gender (male/female/other): ").strip().lower()
+    while gender not in ("male", "female", "other"):
+        print("Please type male, female or other.")
+        gender = input("Gender (male/female/other): ").strip().lower()
+    gender = gender.capitalize() # matches the database: Male/Female/Other
+    status = input("Your status (available/busy/offline): ").strip().lower()
+    while status not in ("available", "busy", "offline"):
+        print("Please type available, busy or offline.")
+        status = input("Your status (available/busy/offline): ").strip().lower()
     vehicle_number = input("Vehicle plate number: ")
     password = input("Choose a password: ")
 
@@ -38,7 +46,7 @@ def driver_login():
     
     driver_id, name, email, gender, status, vehicle_number, stored_password = driver
 
-    if password != stored_password:
+    if not check_password(stored_password, password):
         print("Incorrect password.")
         return None
     print(f"Welcome back, {name}!")
@@ -84,56 +92,16 @@ def view_assigned_bookings(driver_id):
         cur.close()
         conn.close()
 
-# complete a booking
-def complete_booking(driver_id):
-    conn = get_connection()
-    cur = conn.cursor()
+# complete a booking (the rules are in modules/booking.py)
+def complete_booking_menu(driver_id):
+    print("\n-----Complete booking-----")
+    booking_id = input("Enter booking ID to complete: ")
+    if not booking_id.isdigit():
+        print("Invalid booking ID.")
+        return
+    ok, message = complete_booking(driver_id, int(booking_id))
+    print(message)
 
-    try:
-        print("\n-----Complete booking-----")
-        booking_id = input("Enter booking ID to complete: ")
-        if not booking_id.isdigit():
-            print("Invalid booking ID.")
-            return False
-        
-        cur.execute("""
-                    SELECT status
-                    FROM BOOKING
-                    WHERE booking_id = %s AND driver_id = %s""", (booking_id, driver_id))
-        row = cur.fetchone()
-        if not row:
-            print("Booking not found for this driver.")
-            return False
-        
-        booking_status = row[0]
-        if booking_status == "completed":
-            print("Booking is already completed.")
-            return False
-        if booking_status == "cancelled":
-            print("Booking is cancelled.")
-            return False
-        # mark booking as completed
-        cur.execute("""
-                    UPDATE BOOKING
-                    SET status = 'completed'
-                    WHERE booking_id=%s AND driver_id=%s""", (booking_id, driver_id))
-        
-        # set driver back to available as soon as the booking is completed
-        cur.execute("""
-                    UPDATE DRIVER
-                    SET status = 'available'
-                    WHERE driver_id = %s""", (driver_id,))
-        
-        conn.commit()
-        print("Booking completed, your status is now 'available'")
-        return True
-    except Exception as e:
-        print("Error completing the booking: ", e)
-        return False
-    finally:
-        cur.close()
-        conn.close()
-    
 
 # set status to 'available', 'busy' or 'offline'
 def set_driver_status(driver_id, new_status):
@@ -172,7 +140,7 @@ def driver_menu(driver_id):
         if choice == "1":
             view_assigned_bookings(driver_id) # view bookings
         elif choice =="2":
-            complete_booking(driver_id)      # complete booking
+            complete_booking_menu(driver_id)      # complete booking
         elif choice=="3":
             register_or_update_car(driver_id)
         elif choice=="4":                     # set driver status
@@ -190,8 +158,12 @@ def driver_menu(driver_id):
             else:
                 print("Invalid option.")
         elif choice == "5":
-            booking_id = int(input("Enter booking ID to cancel: "))
-            cancel_booking(booking_id)        
+            booking_id = input("Enter booking ID to cancel: ")
+            if booking_id.isdigit():
+                ok, message = cancel_booking(int(booking_id), only_driver_id=driver_id)
+                print(message)
+            else:
+                print("Invalid booking ID.")
         elif choice=="6": 
             set_driver_status(driver_id, "offline")           # log out
             print("Logged out")

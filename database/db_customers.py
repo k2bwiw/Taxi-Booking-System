@@ -1,13 +1,6 @@
 # Add a new customer
-import mysql.connector
- 
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
+from database.connection import get_connection
+from database.passwords import hash_password # passwords are saved hashed
 
 def create_customer(name, email, phone, password):
     conn = get_connection()
@@ -19,7 +12,7 @@ def create_customer(name, email, phone, password):
             INSERT INTO CUSTOMER (name, email,phone, password) 
             VALUES (%s, %s, %s, %s)
             """, 
-            (name, email, phone, password)
+            (name, email, phone, hash_password(password))
 
         )
         conn.commit()
@@ -116,7 +109,7 @@ def update_customer(customer_id, name, email, phone, password):
             password=%s
         WHERE customer_id = %s
         """,
-        (name, email, phone, password, customer_id)
+        (name, email, phone, hash_password(password), customer_id)
     )
       
         conn.commit()

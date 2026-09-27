@@ -1,12 +1,5 @@
-import mysql.connector
- 
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
+from database.connection import get_connection
+from database.passwords import hash_password # passwords are saved hashed
 
 # Create driver
 def create_driver(name, email, gender, status, vehicle_number, password):
@@ -19,7 +12,7 @@ def create_driver(name, email, gender, status, vehicle_number, password):
             INSERT INTO DRIVER (name, email, gender, status, vehicle_number, password) 
             VALUES (%s, %s, %s, %s, %s, %s)
             """, 
-            (name, email, gender, status, vehicle_number, password)
+            (name, email, gender, status, vehicle_number, hash_password(password))
 
         )
         conn.commit()
@@ -142,7 +135,7 @@ def update_driver(driver_id, name=None, email=None, gender=None, status=None, ve
             password=%s
             WHERE driver_id=%s
         """,
-        (driver_id, name, email, gender, status, vehicle_number, password)
+        (name, email, gender, status, vehicle_number, hash_password(password), driver_id)
     )
       
         conn.commit()

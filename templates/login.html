@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth-card card">
+  <h1>Log in</h1>
+  <form method="post">
+    <div class="segmented">
+      {% for r in ["customer", "driver", "admin"] %}
+        <label>
+          <input type="radio" name="role" value="{{ r }}" {% if (role or "customer") == r %}checked{% endif %}>
+          <span>{{ r|capitalize }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <label class="field">Email
+      <input type="email" name="email" value="{{ email or '' }}" required autofocus>
+    </label>
+    <label class="field">Password
+      <input type="password" name="password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Log in</button>
+  </form>
+  <p class="muted center">No account? <a href="{{ url_for('signup') }}">Sign up</a></p>
+</div>
+{% endblock %}

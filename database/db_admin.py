@@ -1,13 +1,5 @@
-import mysql.connector
- 
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
-
+from database.connection import get_connection
+from database.passwords import hash_password # passwords are saved hashed
 
 # Create admin
 def create_admin(name, email, password):
@@ -20,7 +12,7 @@ def create_admin(name, email, password):
             INSERT INTO ADMIN (name, email, password) 
             VALUES (%s, %s, %s)
             """, 
-            (name, email, password)
+            (name, email, hash_password(password))
 
         )
         conn.commit()
@@ -89,7 +81,7 @@ def update_admin(admin_id, name, email, password):
             password=%s
         WHERE admin_id = %s
         """,
-        (name, email, password, admin_id)
+        (name, email, hash_password(password), admin_id)
     )
       
         conn.commit()
@@ -110,7 +102,7 @@ def delete_admin(admin_id):
     try:
         cur.execute(
             """DELETE FROM ADMIN
-             WHERE admin_id = %s"
+             WHERE admin_id = %s
              """,
             (admin_id,)
         )

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}My rides{% endblock %}
+{% block content %}
+<h1>Hi {{ session.name }}, where to?</h1>
+
+<section class="card">
+  <h2>Book a ride</h2>
+  {% if drivers %}
+  <form method="post" action="{{ url_for('customer_book') }}" class="grid-form" id="book">
+    <label class="field">Pick up
+      <input name="pickup" required placeholder="e.g. Home">
+    </label>
+    <label class="field">Drop off
+      <input name="dropoff" required placeholder="e.g. Airport">
+    </label>
+    <label class="field">Driver gender
+      <select name="gender">
+        <option value="any">Any</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+      </select>
+    </label>
+    <label class="field">Driver
+      <select name="driver_id" required>
+        {# d = (driver_id, name, email, gender, status, vehicle_number) #}
+        {% for d in drivers %}
+          <option value="{{ d[0] }}" data-gender="{{ (d[3] or '')|lower }}">{{ d[1] }} · {{ d[3] or '-' }} · {{ d[5] or 'no plate' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Book</button>
+  </form>
+  <p class="muted" id="no-match" hidden>No drivers of that gender are available right now.</p>
+  {% else %}
+    <p class="muted">No drivers are available right now. Please try again later.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>My bookings</h2>
+  {% if bookings %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>From</th><th>To</th><th>Driver</th><th>When</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+      {# b = (booking_id, customer_id, driver_id, pickup, dropoff, gender_preference, booking_time, status) #}
+      {% for b in bookings %}
+        <tr>
+          <td>#{{ b[0] }}</td>
+          <td>{{ b[3] }}</td>
+          <td>{{ b[4] }}</td>
+          <td>{{ b[2] or '-' }}</td>
+          <td class="nowrap">{{ b[6].strftime('%d %b %Y, %H:%M') if b[6] else '-' }}</td>
+          <td><span class="badge badge-{{ b[7] }}">{{ b[7] }}</span></td>
+          <td class="actions">
+            {% if b[7] not in ('cancelled',) and b[0] not in paid %}
+              <form method="post" action="{{ url_for('customer_pay', booking_id=b[0]) }}" class="inline">
+                <select name="method"><option>card</option><option>cash</option></select>
+                <input name="amount" type="number" min="0.01" step="0.01" placeholder="£" required class="amount">
+                <button class="btn btn-small" type="submit">Pay</button>
+              </form>
+            {% endif %}
+            {% if b[7] not in ('cancelled', 'completed') %}
+              <form method="post" action="{{ url_for('customer_cancel', booking_id=b[0]) }}" class="inline"
+                    onsubmit="return confirm('Cancel booking #{{ b[0] }}?')">
+                <button class="btn btn-small btn-danger" type="submit">Cancel</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">You have no bookings yet.</p>
+  {% endif %}
+</section>
+
+<script>
+  // only show drivers that match the chosen gender
+  const book = document.getElementById("book");
+  if (book) {
+    book.gender.addEventListener("change", () => {
+      const want = book.gender.value;
+      let first = null;
+      for (const opt of book.driver_id.options) {
+        opt.hidden = want !== "any" && opt.dataset.gender !== want;
+        if (!opt.hidden && !first) first = opt;
+      }
+      book.driver_id.value = first ? first.value : "";
+      document.getElementById("no-match").hidden = !!first;
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Driver{% endblock %}
+{% block content %}
+<h1>Hi {{ session.name }}</h1>
+
+<div class="two-col">
+  <section class="card">
+    <h2>My status</h2>
+    <p>You are currently <span class="badge badge-{{ status }}">{{ status }}</span></p>
+    <form method="post" action="{{ url_for('driver_status') }}" class="segmented segmented-submit">
+      {% for s in ["available", "busy", "offline"] %}
+        <button type="submit" name="status" value="{{ s }}" class="{% if s == status %}active{% endif %}">{{ s|capitalize }}</button>
+      {% endfor %}
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>{{ "My car" if car else "Register your car" }}</h2>
+    {# car = (car_id, name, color, plate) #}
+    <form method="post" action="{{ url_for('driver_car') }}" class="grid-form grid-3">
+      <label class="field">Car
+        <input name="name" value="{{ car[1] if car else '' }}" required placeholder="e.g. Toyota Prius">
+      </label>
+      <label class="field">Color
+        <input name="color" value="{{ car[2] if car else '' }}">
+      </label>
+      <label class="field">Plate
+        <input name="plate" value="{{ car[3] if car else '' }}">
+      </label>
+      <button class="btn btn-primary" type="submit">{{ "Update car" if car else "Register car" }}</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>My bookings</h2>
+  {% if bookings %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Customer</th><th>From</th><th>To</th><th>When</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+      {# b = (booking_id, customer_id, driver_id, pickup, dropoff, gender_preference, booking_time, status) #}
+      {% for b in bookings %}
+        <tr>
+          <td>#{{ b[0] }}</td>
+          <td>{{ b[1] }}</td>
+          <td>{{ b[3] }}</td>
+          <td>{{ b[4] }}</td>
+          <td class="nowrap">{{ b[6].strftime('%d %b %Y, %H:%M') if b[6] else '-' }}</td>
+          <td><span class="badge badge-{{ b[7] }}">{{ b[7] }}</span></td>
+          <td class="actions">
+            {% if b[7] not in ('cancelled', 'completed') %}
+              <form method="post" action="{{ url_for('driver_complete', booking_id=b[0]) }}" class="inline">
+                <button class="btn btn-small" type="submit">Complete</button>
+              </form>
+              <form method="post" action="{{ url_for('driver_cancel', booking_id=b[0]) }}" class="inline"
+                    onsubmit="return confirm('Cancel booking #{{ b[0] }}?')">
+                <button class="btn btn-small btn-danger" type="submit">Cancel</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">You don't have any bookings yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

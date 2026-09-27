@@ -1,4 +1,5 @@
 # Import all functions needed for admin
+from database.passwords import check_password
 from database.db_admin import create_admin, get_admin_by_email, get_connection
 from database.db_customers import get_all_customers
 from database.db_driver import get_all_drivers
@@ -38,7 +39,7 @@ def admin_login():
         return None
     
     admin_id, name, email, stored_password = admin
-    if password != stored_password:
+    if not check_password(stored_password, password):
         print("Incorrect password!")
         return None
     
@@ -86,12 +87,13 @@ def view_all_bookings():
         return
     for b in bookings:
         print("====================")
-        print(f"Customer ID: {b[0]}")
-        print(f"Driver ID: {b[1]}")
-        print(f"From {b[2]} to {b[3]}")
-        print(f"Gender preference: {b[4]}")
-        print(f"Date and time: {b[5]}")
-        print(f"Status: {b[6]}")
+        print(f"Booking ID: {b[0]}")
+        print(f"Customer ID: {b[1]}")
+        print(f"Driver ID: {b[2]}")
+        print(f"From {b[3]} to {b[4]}")
+        print(f"Gender preference: {b[5]}")
+        print(f"Date and time: {b[6]}")
+        print(f"Status: {b[7]}")
 
 # view all car list by admin
 def view_all_cars():
@@ -124,25 +126,21 @@ def assign_driver(booking_id, driver_id):
         )
         booking = cur.fetchone()
         if not booking:
-            print("Booking does not exist")
-            return False
+            return False, "Booking does not exist"
         booking_time = booking[0]
         booking_status = booking[1]
         if booking_status != "pending":
-            print("Booking already has a driver.")
-            return False
+            return False, "Booking already has a driver."
         
         cur.execute("""
                     SELECT status FROM DRIVER WHERE driver_id = %s
                     """, (driver_id,))
         driver = cur.fetchone()
         if not driver:
-            print("Driver not found in the database.")
-            return False
+            return False, "Driver not found in the database."
         
         if driver[0] !="available":
-            print("Driver not available")
-            return False
+            return False, "Driver not available"
 
         cur.execute("""
                     SELECT booking_id FROM BOOKING
@@ -152,8 +150,7 @@ def assign_driver(booking_id, driver_id):
                     """, (driver_id, booking_time))
         overlapping = cur.fetchone()
         if overlapping:
-            print("Driver has another booking at this time.")
-            return False
+            return False, "Driver has another booking at this time."
         
         cur.execute("""
                     UPDATE BOOKING
@@ -168,12 +165,10 @@ def assign_driver(booking_id, driver_id):
                     """, (driver_id,))
         
         conn.commit()
-        print("Driver assigned successfully!")
-        return True
+        return True, "Driver assigned successfully!"
     
     except Exception as e:
-        print("Error assigning driver:", e)
-        return False
+        return False, f"Error assigning driver: {e}"
     
     finally:
         cur.close()
@@ -221,12 +216,20 @@ def admin_menu(admin_id):
         elif choice=="5":
             view_all_payments()
         elif choice=="6":
-            booking_id = int(input("Enter booking ID to assign: "))
-            driver_id = int(input("Enter driver ID to assign: "))
-            assign_driver(booking_id, driver_id)
+            booking_id = input("Enter booking ID to assign: ")
+            driver_id = input("Enter driver ID to assign: ")
+            if booking_id.isdigit() and driver_id.isdigit():
+                ok, message = assign_driver(int(booking_id), int(driver_id))
+                print(message)
+            else:
+                print("IDs must be numbers.")
         elif choice == "7":
-            booking_id = int(input("Enter the booking ID you want to cancel: "))
-            cancel_booking(booking_id)
+            booking_id = input("Enter the booking ID you want to cancel: ")
+            if booking_id.isdigit():
+                ok, message = cancel_booking(int(booking_id))
+                print(message)
+            else:
+                print("Invalid booking ID.")
         elif choice=="8":
             print("Admin logged out")
             break
