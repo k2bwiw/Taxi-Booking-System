@@ -1,12 +1,4 @@
-import mysql.connector
- 
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
+from database.connection import get_connection
 
 # Create car
 def create_car(name, driver_id, color, plate):
@@ -124,7 +116,6 @@ def update_car(car_id, name, color, plate):
     cur = conn.cursor()
 
     try:
-        print("DEBUG update_car:", car_id, name, color, plate)
         cur.execute(
           """
             UPDATE CAR

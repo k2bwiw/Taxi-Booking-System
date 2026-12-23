@@ -1,13 +1,5 @@
-import mysql.connector
 from datetime import datetime
-
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
+from database.connection import get_connection
 
 # Add new booking
 def create_booking(customer_id, driver_id, pickup_location, dropoff_location, gender_preference="any", booking_time=None, status="pending"):
@@ -119,15 +111,17 @@ def get_booking_by_driver(driver_id):
     try:
         cur.execute(
             """
-            SELECT customer_id, 
-            driver_id, 
-            pickup_location, 
-            dropoff_location, 
-            gender_preference, 
-            booking_time, 
+            SELECT booking_id,
+            customer_id,
+            driver_id,
+            pickup_location,
+            dropoff_location,
+            gender_preference,
+            booking_time,
             status
             FROM BOOKING
             WHERE driver_id = %s
+            ORDER BY booking_time DESC
             """,
             (driver_id,)
         )
@@ -147,12 +141,13 @@ def get_all_bookings():
     try:
         cur.execute(
             """
-            SELECT customer_id, 
-            driver_id, 
-            pickup_location, 
-            dropoff_location, 
-            gender_preference, 
-            booking_time, 
+            SELECT booking_id,
+            customer_id,
+            driver_id,
+            pickup_location,
+            dropoff_location,
+            gender_preference,
+            booking_time,
             status
             FROM BOOKING
             ORDER BY booking_time DESC

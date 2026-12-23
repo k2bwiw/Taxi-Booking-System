@@ -1,9 +1,8 @@
 # Import functions from CRUD
+from database.passwords import check_password
 from database.db_customers import create_customer, get_customer_by_email, update_customer
-from database.db_bookings import get_booking_by_customer, update_booking_status
-from database.db_payment import create_payment, get_payment_by_booking
-from datetime import datetime
-from modules.booking import make_booking, cancel_booking
+from database.db_bookings import get_booking_by_customer
+from modules.booking import make_booking, cancel_booking, pay_booking
 
 # Make a sign up portal for customers
 def signup(name=None, email=None, phone=None, password=None):
@@ -41,7 +40,7 @@ def login():
     customer_id, name, email,phone, stored_password = customer
     
     
-    if password != stored_password: # if password wrong
+    if not check_password(stored_password, password): # if password wrong
         print("Incorrect password!")
         
         choice = input("Reset password? (yes/no):").lower() # If customer wants to reset password
@@ -55,9 +54,7 @@ def login():
             new_pass
         )
             print("Password updated")
-            return None
-        if choice == "no": # if customer does not want to change the password
-            return None
+        return None # wrong password never logs in, whatever the answer was
     print(f"Welcome back, {name}!")
     return customer_id
 
@@ -71,13 +68,7 @@ def pay_for_booking(customer_id): # customer can pay for a booking
     except ValueError:
         print("Invalid booking ID")
         return
-    
-    # check if payment exists
-    payment = get_payment_by_booking(booking_id)
-    if payment:
-        print("A payment record already exists for this booking")
-        return
-    
+
     method = input("Payment method (card/cash): ").strip().lower() # choose payment method
     while method not in ("card", "cash"):
         print("Invalid method.")
@@ -89,18 +80,9 @@ def pay_for_booking(customer_id): # customer can pay for a booking
     except ValueError:
         print("Invalid amount.")
         return
-    
-    new_payment_id = create_payment(booking_id, method, "paid", amount)
-    if not new_payment_id:
-        print("Error creating payment.")
-        return
-        
-    rows = update_booking_status(booking_id, "paid")
-    if rows:
-        print("Payment completed.")
-    else:
-        print("Error updating payment.")
-        return
+
+    ok, message = pay_booking(customer_id, booking_id, method, amount) # checks and saves the payment
+    print(message)
 
 
 # view bookings in customer panel
@@ -157,8 +139,12 @@ def logged_in_menu(customer_id):
         elif choice == "3":
             pay_for_booking(customer_id)
         elif choice == "4":
-            booking_id = int(input("Enter booking ID you want to cancel: "))
-            cancel_booking(booking_id)
+            booking_id = input("Enter booking ID you want to cancel: ")
+            if booking_id.isdigit():
+                ok, message = cancel_booking(int(booking_id), customer_id=customer_id)
+                print(message)
+            else:
+                print("Invalid booking ID")
         elif choice == "5":
             break
         else:

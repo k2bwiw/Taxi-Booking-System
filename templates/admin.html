@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<h1>Admin dashboard</h1>
+
+<div class="stats">
+  <a class="stat" href="#bookings"><strong>{{ bookings|length }}</strong><span>Bookings</span></a>
+  <a class="stat" href="#customers"><strong>{{ customers|length }}</strong><span>Customers</span></a>
+  <a class="stat" href="#drivers"><strong>{{ drivers|length }}</strong><span>Drivers</span></a>
+  <a class="stat" href="#cars"><strong>{{ cars|length }}</strong><span>Cars</span></a>
+  <a class="stat" href="#payments"><strong>{{ payments|length }}</strong><span>Payments</span></a>
+</div>
+
+<section class="card" id="bookings">
+  <h2>Bookings</h2>
+  {% if bookings %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Customer</th><th>Driver</th><th>From</th><th>To</th><th>Pref.</th><th>When</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+      {# b = (booking_id, customer_id, driver_id, pickup, dropoff, gender_preference, booking_time, status) #}
+      {% for b in bookings %}
+        <tr>
+          <td>#{{ b[0] }}</td>
+          <td>{{ b[1] }}</td>
+          <td>{{ b[2] or '-' }}</td>
+          <td>{{ b[3] }}</td>
+          <td>{{ b[4] }}</td>
+          <td>{{ b[5] or '-' }}</td>
+          <td class="nowrap">{{ b[6].strftime('%d %b %Y, %H:%M') if b[6] else '-' }}</td>
+          <td><span class="badge badge-{{ b[7] }}">{{ b[7] }}</span></td>
+          <td class="actions">
+            {% if b[7] == 'pending' and available %}
+              <form method="post" action="{{ url_for('admin_assign', booking_id=b[0]) }}" class="inline">
+                <select name="driver_id">
+                  {% for d in available %}<option value="{{ d[0] }}">{{ d[0] }} · {{ d[1] }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-small" type="submit">Assign</button>
+              </form>
+            {% endif %}
+            {% if b[7] not in ('cancelled', 'completed') %}
+              <form method="post" action="{{ url_for('admin_cancel', booking_id=b[0]) }}" class="inline"
+                    onsubmit="return confirm('Cancel booking #{{ b[0] }}?')">
+                <button class="btn btn-small btn-danger" type="submit">Cancel</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="muted">No bookings found.</p>{% endif %}
+</section>
+
+<div class="two-col">
+  <section class="card" id="customers">
+    <h2>Customers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead>
+        <tbody>
+        {% for c in customers %}
+          <tr><td>{{ c[0] }}</td><td>{{ c[1] }}</td><td>{{ c[2] }}</td><td>{{ c[3] or '-' }}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">No customers found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="drivers">
+    <h2>Drivers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Gender</th><th>Plate</th><th>Status</th></tr></thead>
+        <tbody>
+        {# d = (driver_id, name, email, gender, status, vehicle_number) #}
+        {% for d in drivers %}
+          <tr><td>{{ d[0] }}</td><td>{{ d[1] }}<div class="muted small">{{ d[2] }}</div></td><td>{{ d[3] or '-' }}</td><td>{{ d[5] or '-' }}</td>
+              <td><span class="badge badge-{{ d[4] }}">{{ d[4] }}</span></td></tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">No drivers found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="cars">
+    <h2>Cars</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Car</th><th>Driver</th><th>Color</th><th>Plate</th></tr></thead>
+        <tbody>
+        {# c = (car_id, name, driver_id, color, plate) #}
+        {% for c in cars %}
+          <tr><td>{{ c[0] }}</td><td>{{ c[1] }}</td><td>{{ c[2] or '-' }}</td><td>{{ c[3] or '-' }}</td><td>{{ c[4] or '-' }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">No cars found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="payments">
+    <h2>Payments</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Booking</th><th>Method</th><th>Fare</th><th>Status</th></tr></thead>
+        <tbody>
+        {# p = (payment_id, booking_id, method, fare, status) #}
+        {% for p in payments %}
+          <tr><td>{{ p[0] }}</td><td>#{{ p[1] }}</td><td>{{ p[2] }}</td><td>£{{ '%.2f'|format(p[3] or 0) }}</td>
+              <td><span class="badge badge-{{ p[4] }}">{{ p[4] }}</span></td></tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">No payments found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

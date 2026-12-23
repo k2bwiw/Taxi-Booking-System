@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="auth-card card">
+  <h1>Create an account</h1>
+  <form method="post" id="signup">
+    <div class="segmented">
+      {% for r in ["customer", "driver"] %}
+        <label>
+          <input type="radio" name="role" value="{{ r }}" {% if (form.role or "customer") == r %}checked{% endif %}>
+          <span>{{ r|capitalize }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <label class="field">Name
+      <input name="name" value="{{ form.name or '' }}" required>
+    </label>
+    <label class="field">Email
+      <input type="email" name="email" value="{{ form.email or '' }}" required>
+    </label>
+    <label class="field">Password
+      <input type="password" name="password" required>
+    </label>
+
+    <div class="for-customer">
+      <label class="field">Phone <span class="muted">(optional)</span>
+        <input name="phone" value="{{ form.phone or '' }}">
+      </label>
+    </div>
+
+    <div class="for-driver">
+      <label class="field">Gender
+        <select name="gender">
+          {% for g in ["Male", "Female", "Other"] %}
+            <option {% if form.gender == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">Vehicle plate number
+        <input name="vehicle_number" value="{{ form.vehicle_number or '' }}">
+      </label>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit">Sign up</button>
+  </form>
+  <p class="muted center">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+
+<script>
+  // show the customer or driver fields depending on the chosen role
+  const form = document.getElementById("signup");
+  function toggle() {
+    const role = form.role.value;
+    form.querySelector(".for-customer").hidden = role !== "customer";
+    form.querySelector(".for-driver").hidden = role !== "driver";
+  }
+  form.addEventListener("change", toggle);
+  toggle();
+</script>
+{% endblock %}

@@ -1,12 +1,4 @@
-import mysql.connector
- 
-def get_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="start_system_db"
-        )
+from database.connection import get_connection
 
 # Create payment
 def create_payment(booking_id, method, status, fare):
